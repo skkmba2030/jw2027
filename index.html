@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jadual Waktu 2027 - SK Kerubong</title>
+<style>
+  html,body{margin:0;height:100%;background:#f4f8f6;font-family:system-ui,sans-serif}
+  iframe{border:0;width:100%;height:100%;display:block}
+  .fb{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);font-size:12px;color:#5b6f69;background:#fffc;padding:4px 10px;border-radius:99px}
+  .fb a{color:#0f6b4f}
+  #dl{position:fixed;left:12px;right:12px;bottom:84px;max-height:calc(100% - 100px);overflow:auto;max-width:520px;margin:auto;background:#fff;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:16px;display:none;z-index:5}
+  #dl.on{display:block}
+  #dl b{display:block;color:#14312a;margin-bottom:4px}
+  #dl small{display:block;color:#5b6f69;margin-bottom:12px;word-break:break-word}
+  #dl .row{display:flex;gap:10px}
+  #dl button,#dl a.btn{flex:1;min-height:48px;border-radius:12px;border:0;font:700 16px system-ui,sans-serif;display:flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer}
+  #go{background:#0f6b4f;color:#fff}
+  #x{background:#eef3f1;color:#0f6b4f}
+</style>
+</head>
+<body>
+<!-- GANTI pautan di bawah dengan pautan Web app Apps Script (berakhir dengan /exec) -->
+<iframe id="app" src="https://script.google.com/macros/s/AKfycbwEXNqUXd1AE0okmRHtA-FezKmUEvgG_mzW2vzCUHIYTF6OZ3SsJEFWos_6qM7ZH-fwcw/exec" allow="clipboard-write" title="Jadual Waktu 2027 - SK Kerubong"></iframe>
+<div class="fb" id="fbk">Tidak dipaparkan? <a id="lk" href="#" target="_blank" rel="noopener">Buka terus di sini</a></div>
+
+<div id="dl" role="dialog" aria-live="polite">
+  <b>Fail sedia untuk dimuat turun</b>
+  <small id="fn"></small>
+  <div class="row"><a class="btn" id="go" href="#">Muat turun</a><button id="x" type="button">Tutup</button></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+$('lk').href = $('app').src;
+let blob = null, fname = 'jadual.pdf', durl = null, file = null, burl = null;
+function b64ToBlob(b64) { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Blob([u], {type: 'application/pdf'}); }
+// Hanya terima mesej daripada aplikasi Apps Script (domain googleusercontent.com)
+const okOrigin = o => /^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(o);
+const canShare = f => { try { return !!(navigator.share && navigator.canShare && navigator.canShare({files: [f]})); } catch (e) { return false; } };
+const close = () => { $('dl').classList.remove('on'); $('fbk').style.display = ''; };
+addEventListener('message', e => {
+  if (!okOrigin(e.origin) || !e.data || !e.data.skk) return;
+  if (e.data.skk === 'ping') { e.source.postMessage({skk: 'pong'}, e.origin); return; }
+  if (e.data.skk === 'file' && e.data.b64) {
+    blob = b64ToBlob(e.data.b64); fname = e.data.fn || 'jadual.pdf';
+    durl = /^https:\/\/drive\.google\.com\//.test(e.data.url || '') ? e.data.url : null;
+    file = new File([blob], fname, {type: 'application/pdf'});   // disediakan awal: share() mesti dipanggil serta-merta
+    if (burl) URL.revokeObjectURL(burl);
+    burl = URL.createObjectURL(blob);
+    // Satu butang: pautan Drive (pemuat turun asal telefon) jika ada; jika tiada, kongsi/simpan atau muat turun terus
+    const go = $('go');
+    if (durl) { go.href = durl; go.target = '_blank'; go.rel = 'noopener'; go.removeAttribute('download'); }
+    else { go.href = burl; go.removeAttribute('target'); go.download = fname; }
+    $('fn').textContent = fname;
+    $('dl').classList.add('on'); $('fbk').style.display = 'none';
+  }
+});
+$('go').addEventListener('click', ev => {
+  if (durl || !file) return;                 // pautan Drive: biar pelayar uruskan
+  if (canShare(file) && /Android|iPhone|iPad/i.test(navigator.userAgent)) {
+    ev.preventDefault();
+    navigator.share({files: [file], title: fname}).then(close).catch(() => {});
+  }
+});
+$('x').addEventListener('click', close);
+</script>
+</body>
+</html>
